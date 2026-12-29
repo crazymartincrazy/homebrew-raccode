@@ -1,0 +1,57 @@
+name: Update formula
+
+# The tap checks for new releases itself, so this workflow needs only the
+# built-in GITHUB_TOKEN and no personal access token.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [raccode-release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Update to the latest release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/update-formula.cjs
+      - name: Test and commit the update
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- Formula/raccode.rb; then
+            exit 0
+          fi
+          brew uninstall --force raccode 2>/dev/null || true
+          tap="$(brew --repository)/Library/Taps/crazymartincrazy/homebrew-raccode"
+          mkdir -p "$tap/Formula"
+          cp Formula/raccode.rb "$tap/Formula/raccode.rb"
+          brew trust --formula crazymartincrazy/raccode/raccode 2>/dev/null || true
+          brew install --build-from-source crazymartincrazy/raccode/raccode
+          brew test crazymartincrazy/raccode/raccode
+          git config user.name "Raccoon"
+          git config user.email "crazymartin2525@gmail.com"
+          git add Formula/raccode.rb
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/raccode.rb)
+          git commit -m "Update raccode to v${version}"
+          git pull --rebase origin main
+          git push origin HEAD:main
