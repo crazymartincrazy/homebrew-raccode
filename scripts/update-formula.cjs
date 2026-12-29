@@ -53,7 +53,7 @@ async function main() {
   if (release.draft || release.prerelease) throw new Error(`${tag} is not a stable published release`);
 
   const original = fs.readFileSync(FORMULA, "utf8");
-  const current = /^  version "(\d+\.\d+\.\d+)"$/m.exec(original);
+  const current = /\/releases\/download\/v(\d+\.\d+\.\d+)\//.exec(original);
   if (!current) throw new Error("Cannot read the current formula version");
   const cmp = compare(tag, `v${current[1]}`);
   if (cmp < 0) throw new Error(`Refusing to downgrade from v${current[1]} to ${tag}`);
@@ -82,7 +82,6 @@ async function main() {
 
   let next = original.replace(re, (_, asset, indent) =>
     `url "${download}/${asset}"\n${indent}sha256 "${sums.get(asset)}"`);
-  next = next.replace(/^  version ".*"$/m, `  version "${tag.slice(1)}"`);
   fs.writeFileSync(FORMULA, next);
   console.log(`Updated formula to ${tag}`);
 }

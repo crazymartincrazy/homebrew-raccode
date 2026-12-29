@@ -51,7 +51,7 @@ jobs:
           git config user.name "Raccoon"
           git config user.email "crazymartin2525@gmail.com"
           git add Formula/raccode.rb
-          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/raccode.rb)
+          version=$(sed -n 's/.*releases\/download\/v\([0-9.]*\)\/.*/\1/p' Formula/raccode.rb | head -n 1)
           git commit -m "Update raccode to v${version}"
           git pull --rebase origin main
           git push origin HEAD:main

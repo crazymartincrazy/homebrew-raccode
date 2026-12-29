@@ -1,7 +1,6 @@
 class Raccode < Formula
   desc "Local security checks and MCP server for Next.js, Supabase and Python"
   homepage "https://raccode.dev"
-  version "0.1.1"
 
   on_macos do
     depends_on macos: :ventura
